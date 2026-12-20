@@ -11,7 +11,7 @@
     ],
     "require": {
         "php": "^8.1",
-        "tecnickcom/tcpdf": "^6.4",
+        "tecnickcom/tcpdf": "^6.8",
         "setasign/fpdi": "^2.3"
     },
     "require-dev": {
@@ -34,6 +34,11 @@
     "config": {
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-2q83-1815-s24b": "TCPDF follows HTTP redirects when loading remote resources; fixed only in 7.x (requires PHP 8.2 and a new API). The plugin never lets TCPDF load remote resources: it only embeds local files and data URIs."
+            }
         }
     }
 }
