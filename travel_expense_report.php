@@ -73,10 +73,24 @@ if ( ! function_exists( 'ter_add_settings_page' ) ) {
 
 // Load TCPDF library (if available).
 // Uses tecnickcom/tcpdf from https://github.com/tecnickcom/TCPDF.
-$tcpdf_path = TER_PLUGIN_DIR . 'vendor/tcpdf/tcpdf.php';
-$fpdi_path  = TER_PLUGIN_DIR . 'vendor/fpdi/src/autoload.php';
+// The flat vendor/tcpdf and vendor/fpdi layout is checked first (unchanged behavior);
+// Composer's vendor/tecnickcom/tcpdf and vendor/setasign/fpdi are the fallback.
+$tcpdf_path = '';
+foreach ( array( 'vendor/tcpdf/tcpdf.php', 'vendor/tecnickcom/tcpdf/tcpdf.php' ) as $ter_candidate ) {
+	if ( file_exists( TER_PLUGIN_DIR . $ter_candidate ) ) {
+		$tcpdf_path = TER_PLUGIN_DIR . $ter_candidate;
+		break;
+	}
+}
+$fpdi_path = '';
+foreach ( array( 'vendor/fpdi/src/autoload.php', 'vendor/setasign/fpdi/src/autoload.php' ) as $ter_candidate ) {
+	if ( file_exists( TER_PLUGIN_DIR . $ter_candidate ) ) {
+		$fpdi_path = TER_PLUGIN_DIR . $ter_candidate;
+		break;
+	}
+}
 
-if ( file_exists( $tcpdf_path ) && file_exists( $fpdi_path ) ) {
+if ( '' !== $tcpdf_path && '' !== $fpdi_path ) {
 	try {
 		require_once $tcpdf_path;
 		require_once $fpdi_path;
@@ -89,7 +103,7 @@ if ( file_exists( $tcpdf_path ) && file_exists( $fpdi_path ) ) {
 	}
 } else {
 	if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-		ter_log( 'TER: TCPDF files not found. TCPDF_PATH: ' . $tcpdf_path . ', FPDI_PATH: ' . $fpdi_path );
+		ter_log( 'TER: TCPDF/FPDI not found under vendor/ (looked for vendor/tecnickcom/tcpdf and vendor/setasign/fpdi).' );
 	}
 	define( 'TER_TCPDF_AVAILABLE', false );
 }
