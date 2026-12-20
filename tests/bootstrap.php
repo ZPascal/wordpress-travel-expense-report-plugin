@@ -133,6 +133,42 @@ if (!function_exists('add_query_arg')) {
     }
 }
 
+if (!function_exists('plugin_dir_path')) {
+    function plugin_dir_path($file) { return trailingslashit(dirname($file)); }
+}
+if (!function_exists('plugin_dir_url')) {
+    function plugin_dir_url($file) { return 'http://example.org/wp-content/plugins/' . basename(dirname($file)) . '/'; }
+}
+if (!function_exists('register_activation_hook')) {
+    function register_activation_hook() { return; }
+}
+if (!function_exists('register_deactivation_hook')) {
+    function register_deactivation_hook() { return; }
+}
+if (!function_exists('__')) {
+    function __($text, $domain = 'default') { return $text; }
+}
+if (!function_exists('wp_unslash')) {
+    function wp_unslash($v) { return is_string($v) ? stripslashes($v) : $v; }
+}
+
+if (!function_exists('wp_parse_url')) {
+    function wp_parse_url($url, $component = -1) { return parse_url($url, $component); }
+}
+
+if (!function_exists('wp_upload_dir')) {
+    function wp_upload_dir() { return array('basedir' => sys_get_temp_dir(), 'baseurl' => 'http://example.org/uploads', 'path' => sys_get_temp_dir(), 'url' => 'http://example.org/uploads', 'error' => false); }
+}
+
+if (!function_exists('wp_is_writable')) {
+    function wp_is_writable($path) { return is_writable($path); }
+}
+
+// The plugin exits when ABSPATH is undefined, which silently aborted the whole test run.
+if (!defined('ABSPATH')) {
+    define('ABSPATH', dirname(__DIR__) . '/');
+}
+
 // Include the plugin file under test
 require_once dirname(__DIR__) . '/travel_expense_report.php';
 

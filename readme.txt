@@ -2,7 +2,7 @@
 Contributors: pascalzimmermann
 Tags: travel, expense, report, pdf, dpsg
 Requires at least: 5.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
 Stable tag: 1.0.0
 License: GPLv2 or later

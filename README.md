@@ -126,7 +126,7 @@ This creates an HTML report in the `coverage/` directory.
 ├── travel_expense_report.php       # Main plugin file
 ├── assets/
 │   ├── css/travel-expense-report.css
-│   └── js/travel-expense-report.js
+│   └── js/travel-expense-report-localized.js
 ├── templates/
 │   ├── travel-expense-report-form.php      # Frontend form
 │   └── travel-expense-report-email.php     # Email template
