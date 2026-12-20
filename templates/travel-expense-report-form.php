@@ -26,7 +26,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<input type="text" id="ter_lastname" name="lastname" required>
 			</div>
 		</div>
-		<div class="ter-form-row">
+		<div class="ter-form-row ter-donate-row">
+			<label class="ter-donate-label" for="ter_donate">
+				<input type="checkbox" id="ter_donate" name="donate" value="1">
+				<?php echo esc_html( ter_get_config( 'label_donate', 'I waive reimbursement and would like to donate the amount' ) ); ?>
+			</label>
+		</div>
+		<div class="ter-form-row" id="ter_bank_row">
 			<div class="ter-form-field">
 				<label for="ter_iban"><?php echo esc_html( ter_get_config( 'label_iban', 'IBAN' ) ); ?> *</label>
 				<input type="text" id="ter_iban" name="iban" value="<?php echo esc_attr( ter_get_config( 'placeholder_iban', 'DE89 3704 0044 0532 0130 00' ) ); ?>" placeholder="<?php echo esc_attr( ter_get_config( 'placeholder_iban', 'DE89 3704 0044 0532 0130 00' ) ); ?>" required pattern="[A-Z]{2}[0-9]{2}[A-Z0-9]+">

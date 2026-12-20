@@ -102,6 +102,17 @@ add_action( 'wp_ajax_ter_send_email', 'ter_send_email' );
 add_action( 'wp_ajax_nopriv_ter_send_email', 'ter_send_email' );
 
 // AJAX handler for file upload.
+add_action( 'wp_ajax_ter_get_nonce', 'ter_get_nonce' );
+add_action( 'wp_ajax_nopriv_ter_get_nonce', 'ter_get_nonce' );
+
+/**
+ * Return a fresh nonce. Used by the form when a cached page carries an expired nonce.
+ */
+function ter_get_nonce() {
+	nocache_headers();
+	wp_send_json_success( array( 'nonce' => wp_create_nonce( 'ter_nonce' ) ) );
+}
+
 add_action( 'wp_ajax_ter_upload_receipt', 'ter_upload_receipt' );
 add_action( 'wp_ajax_nopriv_ter_upload_receipt', 'ter_upload_receipt' );
 
@@ -469,14 +480,26 @@ function ter_send_email() {
 	$organizer   = isset( $_POST['organizer'] ) ? sanitize_text_field( wp_unslash( $_POST['organizer'] ) ) : '';
 	$cost_center = isset( $_POST['cost_center'] ) ? sanitize_text_field( wp_unslash( $_POST['cost_center'] ) ) : '';
 
+	// Donation mode: the person waives reimbursement, so no bank details are needed or kept.
+	$donate_raw = isset( $_POST['donate'] ) ? sanitize_text_field( wp_unslash( $_POST['donate'] ) ) : '';
+	$donate     = ! in_array( $donate_raw, array( '', '0', 'false' ), true );
+	if ( $donate ) {
+		$iban = '';
+		$bic  = '';
+	} else {
+		// Normalize bank details (browsers/users may type lowercase or add spaces).
+		$iban = strtoupper( preg_replace( '/\s+/', '', $iban ) );
+		$bic  = strtoupper( preg_replace( '/\s+/', '', $bic ) );
+	}
+
 	// Validation - only required fields (organizer is now optional).
-	if ( empty( $firstname ) || empty( $lastname ) || empty( $iban ) || empty( $event ) ) {
+	if ( empty( $firstname ) || empty( $lastname ) || ( ! $donate && empty( $iban ) ) || empty( $event ) ) {
 		wp_send_json_error( ter_get_config( 'error_required_fields', 'Please fill all required personal details.' ) );
 		return;
 	}
 
 	// Validate IBAN (Format: 2 letters, 2 digits, then alphanumeric).
-	if ( ! preg_match( '/^[A-Z]{2}[0-9]{2}[A-Z0-9]+$/', str_replace( ' ', '', $iban ) ) ) {
+	if ( ! $donate && ! preg_match( '/^[A-Z]{2}[0-9]{2}[A-Z0-9]+$/', $iban ) ) {
 		wp_send_json_error( ter_get_config( 'error_invalid_iban', 'Invalid IBAN.' ) );
 		return;
 	}
@@ -506,12 +529,15 @@ function ter_send_email() {
 
 	// Email subject.
 	$subject = 'Travel expense report - ' . $firstname . ' ' . $lastname . ' - ' . $event . ' - ' . gmdate( 'd.m.Y' );
+	if ( $donate ) {
+		$subject .= ' - Donation';
+	}
 
 	// HTML content for full report.
-	$html_content = ter_generate_full_report( $firstname, $lastname, $iban, $bic, $event, $organizer, $cost_center, $items, $km_data, $ticket_data, $km_total_cost, $ticket_total_cost, $total );
+	$html_content = ter_generate_full_report( $firstname, $lastname, $iban, $bic, $event, $organizer, $cost_center, $items, $km_data, $ticket_data, $km_total_cost, $ticket_total_cost, $total, $donate );
 
 	// Email message (summary).
-	$message = ter_generate_email_summary( $firstname, $lastname, $iban, $bic, $event, $organizer, $cost_center, $items, $km_total_cost, $ticket_total_cost, $total );
+	$message = ter_generate_email_summary( $firstname, $lastname, $iban, $bic, $event, $organizer, $cost_center, $items, $km_total_cost, $ticket_total_cost, $total, $donate );
 
 	// Collect attachments.
 	$attachments = array();
@@ -643,7 +669,7 @@ function ter_send_email() {
 			// Separate send (no BCC).
 			$cust_subject         = ter_get_config( 'customer_subject', $subject );
 			$cust_message         = ter_get_config( 'customer_message', '' );
-			$customer_attachments = array();
+			$customer_attachments = $attachments;
 
 			// Customer message: apply template.
 			$cust_message = ter_apply_template(
@@ -944,9 +970,10 @@ function ter_generate_pdf( $html_content, $output_path, $items, $ticket_data ) {
  * @param float  $km_total_cost Total mileage cost.
  * @param float  $ticket_total_cost Total ticket cost.
  * @param float  $total Grand total.
+ * @param bool   $donate Whether the person waives reimbursement and donates the amount.
  * @return string HTML report.
  */
-function ter_generate_full_report( $firstname, $lastname, $iban, $bic, $event, $organizer, $cost_center, $items, $km_data, $ticket_data, $km_total_cost, $ticket_total_cost, $total ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- All parameters are consumed by the included template.
+function ter_generate_full_report( $firstname, $lastname, $iban, $bic, $event, $organizer, $cost_center, $items, $km_data, $ticket_data, $km_total_cost, $ticket_total_cost, $total, $donate = false ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- All parameters are consumed by the included template.
 	ob_start();
 	include plugin_dir_path( __FILE__ ) . 'templates/travel-expense-report-email.php';
 	return ob_get_clean();
@@ -966,9 +993,10 @@ function ter_generate_full_report( $firstname, $lastname, $iban, $bic, $event, $
  * @param float  $km_total_cost Total mileage cost.
  * @param float  $ticket_total_cost Total ticket cost.
  * @param float  $total Grand total.
+ * @param bool   $donate Whether the person waives reimbursement and donates the amount.
  * @return string HTML summary.
  */
-function ter_generate_email_summary( $firstname, $lastname, $iban, $bic, $event, $organizer, $cost_center, $items, $km_total_cost, $ticket_total_cost, $total ) {
+function ter_generate_email_summary( $firstname, $lastname, $iban, $bic, $event, $organizer, $cost_center, $items, $km_total_cost, $ticket_total_cost, $total, $donate = false ) {
 	$safe_filename = sanitize_file_name( $firstname . '_' . $lastname . '_' . $event . '_' . gmdate( 'Y-m-d' ) );
 	$items_total   = array_sum( array_column( $items, 'amount' ) );
 
@@ -996,6 +1024,12 @@ function ter_generate_email_summary( $firstname, $lastname, $iban, $bic, $event,
 		<?php endif; ?>
 	</div>
 
+	<?php if ( $donate ) : ?>
+	<div class="info-box">
+		<strong>💚 <?php echo esc_html( ter_get_config( 'info_donation', 'Donation: the person waives reimbursement and donates this amount. No payout is requested.' ) ); ?></strong>
+	</div>
+	<?php endif; ?>
+
 	<h2>Overview</h2>
 	<table>
 		<tr>
@@ -1016,11 +1050,13 @@ function ter_generate_email_summary( $firstname, $lastname, $iban, $bic, $event,
 				<td><?php echo esc_html( $cost_center ); ?></td>
 			</tr>
 		<?php endif; ?>
+		<?php if ( ! $donate ) : ?>
 		<tr>
 			<td>IBAN:</td>
 			<td><?php echo esc_html( $iban ); ?></td>
 		</tr>
-		<?php if ( ! empty( $bic ) ) : ?>
+		<?php endif; ?>
+		<?php if ( ! $donate && ! empty( $bic ) ) : ?>
 			<tr>
 				<td>BIC:</td>
 				<td><?php echo esc_html( $bic ); ?></td>

@@ -269,3 +269,8 @@
         font-size: 11px;
     }
 }
+
+/* Donation mode */
+.ter-donate-row { margin-bottom: 12px; }
+.ter-donate-label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-weight: 600; }
+.ter-donate-label input[type="checkbox"] { width: auto; margin-top: 3px; flex: 0 0 auto; }

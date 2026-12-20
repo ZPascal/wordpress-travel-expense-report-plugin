@@ -17,6 +17,62 @@ function getLabel(key, fallback = '') {
     return fallback;
 }
 
+// Resolve the AJAX endpoint.
+function getAjaxUrl() {
+    return (typeof terData !== 'undefined' && terData.ajaxUrl) ? terData.ajaxUrl : window.terAjaxUrl;
+}
+
+// Fetch a fresh nonce (the page may be cached and carry an expired one).
+function refreshNonce() {
+    const body = new FormData();
+    body.append('action', 'ter_get_nonce');
+    return fetch(getAjaxUrl(), { method: 'POST', body: body, credentials: 'same-origin' })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (d && d.success && d.data && d.data.nonce) {
+                if (typeof terData !== 'undefined') terData.nonce = d.data.nonce;
+                return d.data.nonce;
+            }
+            throw new Error('nonce refresh failed');
+        });
+}
+
+// POST FormData to admin-ajax. Parses JSON defensively (PHP notices, cache plugins or
+// security layers may add output) and retries once with a fresh nonce on an expired nonce.
+function ajaxPost(formData) {
+    function attempt(canRetry) {
+        return fetch(getAjaxUrl(), { method: 'POST', body: formData, credentials: 'same-origin' })
+            .then(function(response) {
+                return response.text().then(function(text) {
+                    let json = null;
+                    try {
+                        json = JSON.parse(text);
+                    } catch (e) {
+                        // Tolerate stray output before the JSON payload.
+                        const start = text.indexOf('{"success"');
+                        if (start >= 0) {
+                            try { json = JSON.parse(text.slice(start)); } catch (e2) { json = null; }
+                        }
+                    }
+                    // A bare "-1" or "0" (WordPress nonce/auth failure) is valid JSON but not a response.
+                    if (!json || typeof json !== 'object' || !('success' in json)) json = null;
+                    return { status: response.status, text: text, json: json };
+                });
+            })
+            .then(function(res) {
+                if (res.json) return res.json;
+                if (canRetry && (res.status === 403 || res.text.trim() === '-1')) {
+                    return refreshNonce().then(function(nonce) {
+                        formData.set('nonce', nonce);
+                        return attempt(false);
+                    });
+                }
+                throw new Error('Unexpected response (HTTP ' + res.status + ')');
+            });
+    }
+    return attempt(true);
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     const addGoodsRowBtn = document.getElementById('addGoodsRow');
     const addKilometerRowBtn = document.getElementById('addKilometerRow');
@@ -305,12 +361,28 @@ document.addEventListener('DOMContentLoaded', function() {
             if (placeholder && value === placeholder) {
                 e.target.value = '';
             }
-            // Also clear if value is set AND placeholder exists (for fields with value="placeholder")
-            else if (placeholder && value !== '' && e.target.getAttribute('value') === placeholder) {
-                e.target.value = '';
-            }
         }
     }, true);
+
+    // Donation mode: no reimbursement requested, so bank details are not needed.
+    const donateCheckbox = document.getElementById('ter_donate');
+    const bankRow = document.getElementById('ter_bank_row');
+    function applyDonateMode() {
+        const donating = !!(donateCheckbox && donateCheckbox.checked);
+        if (bankRow) bankRow.style.display = donating ? 'none' : '';
+    }
+    if (donateCheckbox) {
+        donateCheckbox.addEventListener('change', applyDonateMode);
+        applyDonateMode();
+    }
+
+    // Treat untouched placeholder-prefilled values as empty.
+    function fieldValue(el) {
+        if (!el) return '';
+        const v = (el.value || '').trim();
+        const ph = (el.getAttribute('placeholder') || '').trim();
+        return (ph && v === ph) ? '' : v;
+    }
 
     // E-Mail versenden
     sendEmailBtn.addEventListener('click', function() {
@@ -331,11 +403,7 @@ document.addEventListener('DOMContentLoaded', function() {
         let infoDiv = document.getElementById('receipt-info-' + rowId);
         infoDiv.innerHTML = '<small style="color: blue;">Uploading...</small>';
 
-        fetch((typeof terData !== 'undefined' ? terData.ajaxUrl : window.terAjaxUrl), {
-            method: 'POST',
-            body: formData
-        })
-        .then(response => response.json())
+        ajaxPost(formData)
         .then(data => {
             if (data.success) {
                 receipts[rowId] = data.data.url;
@@ -374,11 +442,7 @@ document.addEventListener('DOMContentLoaded', function() {
             infoDiv.innerHTML = '<small style="color: blue;">Uploading...</small>';
         }
 
-        fetch((typeof terData !== 'undefined' ? terData.ajaxUrl : window.terAjaxUrl), {
-            method: 'POST',
-            body: formData
-        })
-        .then(response => response.json())
+        ajaxPost(formData)
         .then(data => {
             if (data.success) {
                 ticketReceipts[ticketId] = data.data.url;
@@ -402,15 +466,16 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function sendEmail() {
-        let firstname = document.getElementById('ter_firstname').value.trim();
-        let lastname = document.getElementById('ter_lastname').value.trim();
-        let iban = document.getElementById('ter_iban').value.trim();
-        let bic = document.getElementById('ter_bic').value.trim();
-        let event = document.getElementById('ter_event').value.trim();
-        let organizer = document.querySelector('[name="organizer"]').value.trim();
-        let cost_center = document.querySelector('[name="cost_center"]').value.trim();
+        let donate = !!(donateCheckbox && donateCheckbox.checked);
+        let firstname = fieldValue(document.getElementById('ter_firstname'));
+        let lastname = fieldValue(document.getElementById('ter_lastname'));
+        let iban = donate ? '' : fieldValue(document.getElementById('ter_iban')).replace(/\s+/g, '').toUpperCase();
+        let bic = donate ? '' : fieldValue(document.getElementById('ter_bic')).replace(/\s+/g, '').toUpperCase();
+        let event = fieldValue(document.getElementById('ter_event'));
+        let organizer = fieldValue(document.querySelector('[name="organizer"]'));
+        let cost_center = fieldValue(document.querySelector('[name="cost_center"]'));
 
-        if (!firstname || !lastname || !iban || !event) {
+        if (!firstname || !lastname || (!donate && !iban) || !event) {
             emailMessage.innerHTML = '<p style="color: red;">' + getLabel('error_required_fields', '⚠️ Please fill all required personal details.') + '</p>';
             return;
         }
@@ -513,19 +578,11 @@ document.addEventListener('DOMContentLoaded', function() {
         formData.append('event', event);
         formData.append('organizer', organizer);
         formData.append('cost_center', cost_center);
+        formData.append('donate', donate ? '1' : '0');
 
         // Customer email (copy recipient)
         let customerEmail = '';
-        const custElById = document.getElementById('ter_customer_email');
-        if (custElById && typeof custElById.value !== 'undefined') {
-            customerEmail = custElById.value.trim();
-        } else {
-            const custByName = document.querySelector('[name="customer_email"]');
-            if (custByName && typeof custByName.value !== 'undefined') {
-                customerEmail = custByName.value.trim();
-            }
-        }
-        customerEmail = customerEmail || '';
+        customerEmail = fieldValue(document.getElementById('ter_customer_email') || document.querySelector('[name="customer_email"]'));
         formData.append('customer_email', customerEmail);
         formData.append('items', JSON.stringify(items));
         formData.append('km_data', JSON.stringify(km_data));
@@ -535,13 +592,11 @@ document.addEventListener('DOMContentLoaded', function() {
         formData.append('total', total);
 
         emailMessage.innerHTML = '<p style="color: blue;">' + getLabel('message_sending', 'Sending email...') + '</p>';
+        sendEmailBtn.disabled = true;
 
-        fetch((typeof terData !== 'undefined' ? terData.ajaxUrl : window.terAjaxUrl), {
-            method: 'POST',
-            body: formData
-        })
-        .then(response => response.json())
+        ajaxPost(formData)
         .then(data => {
+            sendEmailBtn.disabled = false;
             if (data.success) {
                 emailMessage.innerHTML = '<p style="color: green;">' + getLabel('message_success', 'Email sent successfully!') + '</p>';
             } else {
@@ -549,6 +604,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         })
         .catch(error => {
+            sendEmailBtn.disabled = false;
             emailMessage.innerHTML = '<p style="color: red;">' + getLabel('message_error', 'Error sending email.') + '</p>';
         });
     }

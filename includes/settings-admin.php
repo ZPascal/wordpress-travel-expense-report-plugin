@@ -587,7 +587,7 @@ function ter_render_current_tab_fields( $current_tab ) {
 
 			// Section 1: Personal Details.
 			echo '<tr class="ter-section-header ter-section-personal"><td colspan="2"><h3>[Personal Details]</h3></td></tr>';
-			$personal_keys = array( 'info_submit_per_event', 'email_personal_details', 'label_first_name', 'label_last_name', 'label_iban', 'label_bic', 'label_event', 'label_organizer', 'label_cost_center', 'label_customer_email' );
+			$personal_keys = array( 'info_submit_per_event', 'email_personal_details', 'label_first_name', 'label_last_name', 'label_iban', 'label_bic', 'label_event', 'label_organizer', 'label_cost_center', 'label_customer_email', 'label_donate', 'info_donation' );
 			foreach ( $personal_keys as $key ) {
 				if ( isset( $all_defaults[ $key ] ) ) {
 					ter_render_field( $key, 'ter_field_textarea', array( 'key' => $key ) );

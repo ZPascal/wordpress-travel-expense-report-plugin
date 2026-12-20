@@ -40,6 +40,12 @@ msgstr "Kostenstelle"
 msgid "Email address (to receive a copy)"
 msgstr "E-Mail-Adresse (um eine Kopie zu erhalten)"
 
+msgid "I waive reimbursement and would like to donate the amount"
+msgstr "Ich verzichte auf die Erstattung und möchte den Betrag spenden"
+
+msgid "Donation: the person waives reimbursement and donates this amount. No payout is requested."
+msgstr "Spende: Die Person verzichtet auf die Erstattung und spendet den Betrag. Es wird keine Auszahlung gewünscht."
+
 # Form sections
 msgid "Advance payments / purchases"
 msgstr "Vorschüsse / Einkäufe"

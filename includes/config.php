@@ -129,6 +129,8 @@ function ter_get_default_config() {
 		'label_organizer'                => 'Organizer',
 		'label_cost_center'              => 'Cost center number',
 		'label_customer_email'           => 'Email address (to receive a copy)',
+		'label_donate'                   => 'I waive reimbursement and would like to donate the amount',
+		'info_donation'                  => 'Donation: the person waives reimbursement and donates this amount. No payout is requested.',
 		'label_goods_section'            => 'Advance payments / purchases',
 		'label_description'              => 'Description',
 		'label_amount'                   => 'Amount (€)',

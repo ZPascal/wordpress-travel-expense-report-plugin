@@ -23,6 +23,7 @@ $ticket_data       = isset( $ticket_data ) ? $ticket_data : array();
 $km_total_cost     = isset( $km_total_cost ) ? $km_total_cost : 0;
 $ticket_total_cost = isset( $ticket_total_cost ) ? $ticket_total_cost : 0;
 $total             = isset( $total ) ? $total : 0;
+$donate            = ! empty( $donate );
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -68,6 +69,11 @@ $total             = isset( $total ) ? $total : 0;
 			<h1><?php echo esc_html( ter_get_config( 'email_title', 'Travel expense report from' ) . ' ' . gmdate( 'd.m.Y' ) ); ?></h1>
 		</div>
 		<div class="content">
+			<?php if ( $donate ) : ?>
+			<div class="section">
+				<p style="background:#e8f5e9;border-left:4px solid #28a745;padding:10px 14px;"><strong>💚 <?php echo esc_html( ter_get_config( 'info_donation', 'Donation: the person waives reimbursement and donates this amount. No payout is requested.' ) ); ?></strong></p>
+			</div>
+			<?php endif; ?>
 			<div class="section">
 				<h2><?php echo esc_html( ter_get_config( 'email_personal_details', 'Personal details' ) ); ?></h2>
 				<div class="personal-info">
@@ -76,6 +82,7 @@ $total             = isset( $total ) ? $total : 0;
 							<td><?php echo esc_html( ter_get_config( 'email_name', 'Name:' ) ); ?></td>
 							<td><?php echo esc_html( $firstname . ' ' . $lastname ); ?></td>
 						</tr>
+						<?php if ( ! $donate ) : ?>
 						<tr>
 							<td><?php echo esc_html( ter_get_config( 'email_iban', 'IBAN:' ) ); ?></td>
 							<td><?php echo esc_html( $iban ); ?></td>
@@ -84,6 +91,7 @@ $total             = isset( $total ) ? $total : 0;
 							<td><?php echo esc_html( ter_get_config( 'email_bic', 'BIC:' ) ); ?></td>
 							<td><?php echo esc_html( $bic ); ?></td>
 						</tr>
+						<?php endif; ?>
 						<tr>
 							<td><?php echo esc_html( ter_get_config( 'email_event', 'Event:' ) ); ?></td>
 							<td><?php echo esc_html( $event ); ?></td>
