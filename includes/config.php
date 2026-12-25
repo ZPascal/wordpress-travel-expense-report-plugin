@@ -93,6 +93,7 @@ function ter_get_default_config() {
 		'delete_uploads_after_send'      => 0,
 		'temp_folder'                    => 'travel-expense-report',
 		'subject_prefix'                 => '',
+		'cost_center_list_url'           => '',
 
 		// Cost Rates.
 		'rate_km_allowance'              => '0.30',
@@ -128,6 +129,7 @@ function ter_get_default_config() {
 		'label_event'                    => 'Event / Activity',
 		'label_organizer'                => 'Organizer',
 		'label_cost_center'              => 'Cost center number',
+		'label_cost_center_list'         => 'Cost center list (PDF)',
 		'label_customer_email'           => 'Email address (to receive a copy)',
 		'label_donate'                   => 'I waive reimbursement and would like to donate the amount',
 		'info_donation'                  => 'Donation: the person waives reimbursement and donates this amount. No payout is requested.',
@@ -159,6 +161,7 @@ function ter_get_default_config() {
 
 		// Errors.
 		'error_required_fields'          => 'Please fill all required personal details.',
+		'error_cost_center_required'     => 'Please enter the cost center number.',
 		'error_invalid_iban'             => 'Invalid IBAN.',
 		'error_invalid_bic'              => 'Invalid BIC.',
 		'error_invalid_email'            => 'Invalid email address.',

@@ -369,6 +369,14 @@ document.addEventListener('DOMContentLoaded', function() {
     const bankRow = document.getElementById('ter_bank_row');
     function applyDonateMode() {
         const donating = !!(donateCheckbox && donateCheckbox.checked);
+        const ibanField = document.getElementById('ter_iban');
+        if (ibanField) {
+            if (donating) {
+                ibanField.removeAttribute('required');
+            } else {
+                ibanField.setAttribute('required', '');
+            }
+        }
         if (bankRow) bankRow.style.display = donating ? 'none' : '';
     }
     if (donateCheckbox) {
@@ -475,7 +483,7 @@ document.addEventListener('DOMContentLoaded', function() {
         let organizer = fieldValue(document.querySelector('[name="organizer"]'));
         let cost_center = fieldValue(document.querySelector('[name="cost_center"]'));
 
-        if (!firstname || !lastname || (!donate && !iban) || !event) {
+        if (!firstname || !lastname || (!donate && !iban) || !event || !cost_center) {
             emailMessage.innerHTML = '<p style="color: red;">' + getLabel('error_required_fields', '⚠️ Please fill all required personal details.') + '</p>';
             return;
         }

@@ -111,6 +111,7 @@ function ter_get_untranslated_defaults() {
 		'label_event'                    => 'Event / Activity',
 		'label_organizer'                => 'Organizer',
 		'label_cost_center'              => 'Cost center number',
+		'label_cost_center_list'         => 'Cost center list (PDF)',
 		'label_customer_email'           => 'Email address (to receive a copy)',
 		'label_donate'                   => 'I waive reimbursement and would like to donate the amount',
 		'info_donation'                  => 'Donation: the person waives reimbursement and donates this amount. No payout is requested.',
@@ -142,6 +143,7 @@ function ter_get_untranslated_defaults() {
 
 		// Errors.
 		'error_required_fields'          => 'Please fill all required personal details.',
+		'error_cost_center_required'     => 'Please enter the cost center number.',
 		'error_invalid_iban'             => 'Invalid IBAN.',
 		'error_invalid_bic'              => 'Invalid BIC.',
 		'error_invalid_email'            => 'Invalid email address.',
@@ -231,6 +233,7 @@ function ter_get_localized_defaults() {
 		'label_event'                    => 'Event / Activity',
 		'label_organizer'                => 'Organizer',
 		'label_cost_center'              => 'Cost center number',
+		'label_cost_center_list'         => 'Cost center list (PDF)',
 		'label_customer_email'           => 'Email address (to receive a copy)',
 		'label_donate'                   => 'I waive reimbursement and would like to donate the amount',
 		'info_donation'                  => 'Donation: the person waives reimbursement and donates this amount. No payout is requested.',
@@ -262,6 +265,7 @@ function ter_get_localized_defaults() {
 
 		// Errors.
 		'error_required_fields'          => 'Please fill all required personal details.',
+		'error_cost_center_required'     => 'Please enter the cost center number.',
 		'error_invalid_iban'             => 'Invalid IBAN.',
 		'error_invalid_bic'              => 'Invalid BIC.',
 		'error_invalid_email'            => 'Invalid email address.',

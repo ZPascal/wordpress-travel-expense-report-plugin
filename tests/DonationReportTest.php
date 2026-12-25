@@ -60,4 +60,26 @@ class DonationReportTest extends TestCase {
 		$html = ter_generate_email_summary( 'Max', 'Muster', self::IBAN, '', 'Camp', '', '', array(), 0.0, 0.0, 0.0 );
 		$this->assertStringContainsString( self::IBAN, $html );
 	}
+
+	public function testNoteIsAppendedForDonationWhenTemplateHasNoPlaceholder(): void {
+		$out = ter_apply_donation_note( '<p>Hi</p>', true );
+		$this->assertStringStartsWith( '<p>Hi</p>', $out );
+		$this->assertSame( 1, substr_count( $out, 'Donation:' ) );
+	}
+
+	public function testNoteReplacesPlaceholderAtItsPosition(): void {
+		$out = ter_apply_donation_note( '<p>A</p>{donation_note}<p>B</p>', true );
+		$this->assertStringNotContainsString( '{donation_note}', $out );
+		$this->assertSame( 1, substr_count( $out, 'Donation:' ) );
+		$this->assertLessThan( strpos( $out, 'Donation:' ), strpos( $out, '<p>A</p>' ) );
+		$this->assertGreaterThan( strpos( $out, 'Donation:' ), strpos( $out, '<p>B</p>' ) );
+	}
+
+	public function testPlaceholderIsRemovedWithoutDonation(): void {
+		$this->assertSame( '<p>A</p><p>B</p>', ter_apply_donation_note( '<p>A</p>{donation_note}<p>B</p>', false ) );
+	}
+
+	public function testMessageUnchangedWithoutDonationAndPlaceholder(): void {
+		$this->assertSame( '<p>Hi</p>', ter_apply_donation_note( '<p>Hi</p>', false ) );
+	}
 }

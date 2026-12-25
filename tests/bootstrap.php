@@ -99,6 +99,14 @@ if (!function_exists('sanitize_email')) {
 if (!function_exists('sanitize_text_field')) {
     function sanitize_text_field($s) { return trim(strip_tags((string)$s)); }
 }
+if (!function_exists('esc_url_raw')) {
+    function esc_url_raw($url, $protocols = null) {
+        $url = trim((string)$url);
+        $protocols = $protocols ?: array('http', 'https', 'ftp', 'ftps', 'mailto', 'news', 'irc', 'gopher', 'nntp', 'feed', 'telnet', 'mms', 'rtsp', 'sms', 'svn', 'tel', 'fax', 'xmpp', 'webcal', 'urn');
+        if (!preg_match('#^([a-z][a-z0-9+.-]*):#i', $url, $m)) { return $url; }
+        return in_array(strtolower($m[1]), $protocols, true) ? $url : '';
+    }
+}
 if (!function_exists('wp_kses_post')) {
     function wp_kses_post($s) { return $s; }
 }

@@ -54,8 +54,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</div>
 		<div class="ter-form-row">
 			<div class="ter-form-field">
-				<label for="ter_cost_center"><?php echo esc_html( ter_get_config( 'label_cost_center', 'Cost center number' ) ); ?></label>
-				<input type="text" id="ter_cost_center" name="cost_center" value="<?php echo esc_attr( ter_get_config( 'placeholder_cost_center', '' ) ); ?>" placeholder="<?php echo esc_attr( ter_get_config( 'placeholder_cost_center', '' ) ); ?>">
+				<label for="ter_cost_center"><?php echo esc_html( ter_get_config( 'label_cost_center', 'Cost center number' ) ); ?> *</label>
+				<input type="text" id="ter_cost_center" name="cost_center" value="<?php echo esc_attr( ter_get_config( 'placeholder_cost_center', '' ) ); ?>" placeholder="<?php echo esc_attr( ter_get_config( 'placeholder_cost_center', '' ) ); ?>" required>
+				<?php $ter_cost_center_list_url = ter_get_config( 'cost_center_list_url', '' ); ?>
+				<?php if ( ! empty( $ter_cost_center_list_url ) ) : ?>
+					<a class="ter-cost-center-link" href="<?php echo esc_url( $ter_cost_center_list_url ); ?>" target="_blank" rel="noopener"><?php echo esc_html( ter_get_config( 'label_cost_center_list', 'Cost center list (PDF)' ) ); ?></a>
+				<?php endif; ?>
 			</div>
 			<div class="ter-form-field">
 				<label for="ter_customer_email"><?php echo esc_html( ter_get_config( 'label_customer_email', 'Email address (to receive a copy)' ) ); ?></label>

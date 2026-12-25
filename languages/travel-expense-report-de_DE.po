@@ -37,6 +37,12 @@ msgstr "Veranstalter"
 msgid "Cost center number"
 msgstr "Kostenstelle"
 
+msgid "Cost center list (PDF)"
+msgstr "Kostenstellenliste (PDF)"
+
+msgid "Cost center list (PDF URL)"
+msgstr "Kostenstellenliste (PDF-URL)"
+
 msgid "Email address (to receive a copy)"
 msgstr "E-Mail-Adresse (um eine Kopie zu erhalten)"
 
@@ -118,6 +124,9 @@ msgstr "Fehler beim Senden der E-Mail."
 # Validation errors
 msgid "Please fill all required personal details."
 msgstr "Bitte füllen Sie alle erforderlichen persönlichen Angaben aus."
+
+msgid "Please enter the cost center number."
+msgstr "Bitte die Kostenstellennummer angeben."
 
 msgid "Invalid IBAN."
 msgstr "Ungültige IBAN."
