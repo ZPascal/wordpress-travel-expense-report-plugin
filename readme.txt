@@ -20,6 +20,9 @@ Features:
 * PDF generation with all receipts included
 * Email delivery to admin and optionally to the user
 * Configurable settings within WordPress admin
+* Donation mode: waive reimbursement, IBAN and BIC are not required
+* Donation note in all mails of a donation
+* Required cost center number with optional link to a cost center list (PDF)
 * Internationalization support
 
 == Installation ==
@@ -37,12 +40,24 @@ Simply place `[travel_expense_report]` on any page.
 = Can I change the mileage rates? =
 Yes, you can change the kilometer and passenger allowances in the plugin settings.
 
+= How does the donation mode work? =
+When the user ticks the donation checkbox, the IBAN and BIC fields are hidden and not required. The donation note (setting "Donation note") is added to every mail of the report. To place the note at a specific position, add the placeholder `{donation_note}` to the mail template. Without the placeholder, the note is appended at the end. For reports that are not donations, the placeholder is removed.
+
+= Can I link a cost center list? =
+Yes, enter the URL of a cost center list PDF in the setting "Cost center list (PDF URL)" (http or https only). A link "Cost center list (PDF)" is then shown next to the cost center field. The cost center number is required.
+
 == Screenshots ==
 
 1. The travel expense report form on the frontend.
 2. Admin settings page.
 
 == Changelog ==
+
+= Unreleased =
+* Added donation mode: IBAN and BIC are no longer required when donating.
+* Added a donation note to all mails of a donation, with the `{donation_note}` placeholder to set its position.
+* The cost center number is now required.
+* Added the setting "Cost center list (PDF URL)" with a link next to the cost center field.
 
 = 1.0.0 =
 * Initial release.

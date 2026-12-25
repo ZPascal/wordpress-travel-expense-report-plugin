@@ -8,6 +8,9 @@
 define( 'ABSPATH', '/' );
 
 function ter_get_config( $key, $default_value = '' ) {
+	if ( 'cost_center_list_url' === $key ) {
+		return (string) getenv( 'TER_COST_CENTER_LIST_URL' );
+	}
 	return $default_value;
 }
 function esc_html( $s ) {
@@ -20,6 +23,9 @@ function esc_html__( $s ) {
 	return htmlspecialchars( $s );
 }
 function esc_attr__( $s ) {
+	return htmlspecialchars( $s );
+}
+function esc_url( $s ) {
 	return htmlspecialchars( $s );
 }
 function __( $s ) {

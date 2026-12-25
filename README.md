@@ -52,11 +52,16 @@ After activation, go to **Settings** → **Reisekostenabrechnung** (Travel Expen
 - **Delete uploads after send**: Remove uploaded files after email is sent
 - **Temp folder name**: Name of the temporary folder under `get_temp_dir()` (default: `travel-expense-report`)
 - **Subject prefix**: Optional prefix for email subjects
+- **Cost center list (PDF URL)**: Optional http/https link to a cost center list PDF. When set, a "Cost center list (PDF)" link is shown next to the cost center field in the form
 
 #### Email Templates
 - **Internal Subject & Message**: For the admin notification email
 - **Customer Subject & Message**: For the copy sent to the user
 - **Success/Failure Messages**: Displayed to users on the frontend
+
+#### Donation
+- **Donation checkbox**: When the user ticks "I waive reimbursement and would like to donate the amount", the IBAN and BIC fields are hidden and no longer required.
+- **Donation note** (`info_donation`): Text shown in every mail (internal notification and customer copy) of a donation report. The note is appended automatically at the end of the mail. To choose its position, put the placeholder `{donation_note}` into the mail template; the note then replaces the placeholder. If the report is not a donation, the placeholder is removed and no note is added.
 
 #### Logging
 - **Log Prefix**: Prefix for error_log lines for debugging
@@ -70,7 +75,7 @@ Add the shortcode to any page or post:
 ```
 
 Users can then:
-1. Fill in personal details (name, IBAN, BIC, event)
+1. Fill in personal details (name, IBAN, BIC, event, required cost center number)
 2. Add purchases/receipts (with file uploads)
 3. Add trips/mileage (with kilometer calculations)
 4. Add train tickets (with file uploads)
@@ -165,6 +170,8 @@ This creates an HTML report in the `coverage/` directory.
 ✅ Kilometer/mileage calculation
 ✅ PDF generation with receipt attachments
 ✅ Optional customer copy email
+✅ Donation mode (hides IBAN/BIC, adds a donation note to all mails)
+✅ Required cost center number with optional link to a cost center list (PDF)
 ✅ Configurable email templates with placeholders
 ✅ Admin cleanup log for file deletion tracking
 ✅ Responsive mobile design

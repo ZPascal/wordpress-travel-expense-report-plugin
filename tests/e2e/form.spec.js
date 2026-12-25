@@ -63,6 +63,7 @@ test('sends the report: normalizes IBAN, keeps typed text, survives expired nonc
   await page.locator('#ter_iban').click(); // re-focusing must not wipe typed text
   await expect(page.locator('#ter_iban')).toHaveValue('de89 3704 0044 0532 0130 00');
   await page.locator('#ter_event').fill('Camp');
+  await page.locator('#ter_cost_center').fill('1234');
   await addTrip(page);
 
   await page.locator('#sendEmail').click();
@@ -83,6 +84,7 @@ test('donation mode hides bank details and submits without IBAN', async ({ page 
   await page.locator('#ter_firstname').fill('Max');
   await page.locator('#ter_lastname').fill('Muster');
   await page.locator('#ter_event').fill('Camp');
+  await page.locator('#ter_cost_center').fill('1234');
   await addTrip(page);
 
   await expect(page.locator('#ter_iban')).toBeVisible();
@@ -107,10 +109,45 @@ test('without donation an IBAN is required', async ({ page }) => {
   await page.locator('#ter_firstname').fill('Max');
   await page.locator('#ter_lastname').fill('Muster');
   await page.locator('#ter_event').fill('Camp');
+  await page.locator('#ter_cost_center').fill('1234');
   await page.locator('#ter_iban').fill('');
   await addTrip(page);
 
   await page.locator('#sendEmail').click();
   await expect(page.locator('#email_message')).toContainText(/required/i);
   expect(sent).toHaveLength(0);
+});
+
+test('cost center is required', async ({ page }) => {
+  const { sent } = await setup(page);
+  await page.locator('#ter_firstname').fill('Max');
+  await page.locator('#ter_lastname').fill('Muster');
+  await page.locator('#ter_iban').fill('DE89370400440532013000');
+  await page.locator('#ter_event').fill('Camp');
+  await addTrip(page);
+
+  await page.locator('#sendEmail').click();
+  await expect(page.locator('#email_message')).toContainText(/required/i);
+  expect(sent).toHaveLength(0);
+});
+
+test('donation mode removes the IBAN requirement', async ({ page }) => {
+  await setup(page);
+  await expect(page.locator('#ter_iban')).toHaveAttribute('required', '');
+  await page.locator('#ter_donate').check();
+  await expect(page.locator('#ter_iban')).not.toHaveAttribute('required');
+  await page.locator('#ter_donate').uncheck();
+  await expect(page.locator('#ter_iban')).toHaveAttribute('required', '');
+});
+
+test('cost center list link is rendered only when configured', async ({ page }) => {
+  const withUrl = execFileSync('php', [path.join(__dirname, 'render-form.php')], {
+    encoding: 'utf8',
+    env: { ...process.env, TER_COST_CENTER_LIST_URL: 'https://example.org/kst.pdf' },
+  });
+  await page.setContent(withUrl);
+  await expect(page.locator('a.ter-cost-center-link[href="https://example.org/kst.pdf"][target="_blank"]')).toHaveCount(1);
+
+  await page.setContent(formHtml);
+  await expect(page.locator('a.ter-cost-center-link')).toHaveCount(0);
 });

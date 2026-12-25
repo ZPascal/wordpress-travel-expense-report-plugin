@@ -216,6 +216,10 @@ function ter_send_preview_email() {
 	$customer_subject = ter_apply_template( $customer_subject_tpl, $sample );
 	$customer_message = ter_apply_template( $customer_message_tpl, $sample );
 
+	// Show the donation note in the preview so admins can see it.
+	$internal_message = ter_apply_donation_note( $internal_message, true );
+	$customer_message = ter_apply_donation_note( $customer_message, true );
+
 	$headers = array( 'Content-Type: text/html; charset=UTF-8' );
 
 	$sent_internal = wp_mail( $preview_email, $internal_subject, $internal_message, $headers );
@@ -250,6 +254,9 @@ function ter_sanitize_settings( $input ) {
 	}
 	if ( isset( $input['subject_prefix'] ) ) {
 		$out['subject_prefix'] = sanitize_text_field( $input['subject_prefix'] );
+	}
+	if ( isset( $input['cost_center_list_url'] ) ) {
+		$out['cost_center_list_url'] = esc_url_raw( trim( (string) $input['cost_center_list_url'] ), array( 'http', 'https' ) );
 	}
 	// Sanitize new template/settings.
 	if ( isset( $input['internal_subject'] ) ) {
@@ -295,6 +302,27 @@ function ter_apply_template( $template, $vars = array() ) {
 		$replacements[ '{' . $k . '}' ] = is_string( $v ) ? esc_html( $v ) : esc_html( (string) $v );
 	}
 	return strtr( $template, $replacements );
+}
+
+/**
+ * Add the donation note to a mail message.
+ *
+ * Replaces the {donation_note} placeholder (or removes it when not donating).
+ * Without the placeholder, the note is appended when donating.
+ *
+ * @param string $message Mail message (HTML) after template processing.
+ * @param bool   $donate  Whether the person waives reimbursement and donates the amount.
+ * @return string Message including the donation note when applicable.
+ */
+function ter_apply_donation_note( $message, $donate ) {
+	$note = '';
+	if ( $donate ) {
+		$note = '<p style="background:#e8f5e9;border-left:4px solid #28a745;padding:10px 14px;"><strong>💚 ' . esc_html( ter_get_config( 'info_donation', 'Donation: the person waives reimbursement and donates this amount. No payout is requested.' ) ) . '</strong></p>';
+	}
+	if ( false !== strpos( $message, '{donation_note}' ) ) {
+		return str_replace( '{donation_note}', $note, $message );
+	}
+	return $message . $note;
 }
 
 // Settings page rendering moved to includes/settings-admin.php (ter_render_settings_page_advanced).
@@ -512,6 +540,11 @@ function ter_send_email() {
 		return;
 	}
 
+	if ( empty( $cost_center ) ) {
+		wp_send_json_error( ter_get_config( 'error_cost_center_required', 'Please enter the cost center number.' ) );
+		return;
+	}
+
 	// Validate IBAN (Format: 2 letters, 2 digits, then alphanumeric).
 	if ( ! $donate && ! preg_match( '/^[A-Z]{2}[0-9]{2}[A-Z0-9]+$/', $iban ) ) {
 		wp_send_json_error( ter_get_config( 'error_invalid_iban', 'Invalid IBAN.' ) );
@@ -624,6 +657,7 @@ function ter_send_email() {
 			'pdf_filename' => basename( reset( $attachments ) ),
 		)
 	);
+	$internal_message = ter_apply_donation_note( $internal_message, $donate );
 	$internal_subject = ter_apply_template(
 		$internal_subject,
 		array(
@@ -696,6 +730,7 @@ function ter_send_email() {
 					'pdf_filename' => basename( reset( $attachments ) ),
 				)
 			);
+			$cust_message = ter_apply_donation_note( $cust_message, $donate );
 			$cust_subject = ter_apply_template(
 				$cust_subject,
 				array(

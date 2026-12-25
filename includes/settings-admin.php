@@ -52,6 +52,7 @@ function ter_register_settings_advanced() {
 	add_settings_field( 'ter_delete_uploads', 'delete_uploads', 'ter_field_checkbox', 'ter-settings-general', 'ter_basic_settings', array( 'key' => 'delete_uploads_after_send' ) );
 	add_settings_field( 'ter_temp_folder', 'temp_folder', 'ter_field_text', 'ter-settings-general', 'ter_basic_settings', array( 'key' => 'temp_folder' ) );
 	add_settings_field( 'ter_subject_prefix', 'subject_prefix', 'ter_field_text', 'ter-settings-general', 'ter_basic_settings', array( 'key' => 'subject_prefix' ) );
+	add_settings_field( 'ter_cost_center_list_url', 'cost_center_list_url', 'ter_field_text', 'ter-settings-general', 'ter_basic_settings', array( 'key' => 'cost_center_list_url' ) );
 
 	// TAB 2: EMAIL SETTINGS.
 	add_settings_section( 'ter_internal_email', 'internal_email', '__return_empty_string', 'ter-settings-email' );
@@ -116,6 +117,7 @@ function ter_get_field_label( $key ) {
 		'delete_uploads'                 => 'Delete uploads after sending',
 		'temp_folder'                    => 'Temp folder name',
 		'subject_prefix'                 => 'Subject prefix',
+		'cost_center_list_url'           => 'Cost center list (PDF URL)',
 
 		// Email settings.
 		'internal_email'                 => 'Internal Email (Admin)',
@@ -368,6 +370,9 @@ function ter_sanitize_config( $input ) {
 		} elseif ( 'recipient_email' === $key || 'customer_email' === $key ) {
 			// Only sanitize actual email fields as email.
 			$out[ $key ] = sanitize_email( $value );
+		} elseif ( 'cost_center_list_url' === $key ) {
+			// Only http(s) URLs are allowed.
+			$out[ $key ] = esc_url_raw( trim( (string) $value ), array( 'http', 'https' ) );
 		} elseif ( 'send_customer_copy' === $key || 'delete_uploads_after_send' === $key ) {
 			// Checkbox fields.
 			$out[ $key ] = ! empty( $value ) ? 1 : 0;
@@ -520,6 +525,7 @@ function ter_render_current_tab_fields( $current_tab ) {
 			// Section 3: Email Templates.
 			echo '<tr class="ter-section-header ter-section-templates"><td colspan="2"><h3>[Message] ' . esc_html( __( 'Email Subject Prefix', 'travel-expense-report' ) ) . '</h3></td></tr>';
 			ter_render_field( 'subject_prefix', 'ter_field_text', array( 'key' => 'subject_prefix' ) );
+			ter_render_field( 'cost_center_list_url', 'ter_field_text', array( 'key' => 'cost_center_list_url' ) );
 			break;
 
 		case 'email':
@@ -587,7 +593,7 @@ function ter_render_current_tab_fields( $current_tab ) {
 
 			// Section 1: Personal Details.
 			echo '<tr class="ter-section-header ter-section-personal"><td colspan="2"><h3>[Personal Details]</h3></td></tr>';
-			$personal_keys = array( 'info_submit_per_event', 'email_personal_details', 'label_first_name', 'label_last_name', 'label_iban', 'label_bic', 'label_event', 'label_organizer', 'label_cost_center', 'label_customer_email', 'label_donate', 'info_donation' );
+			$personal_keys = array( 'info_submit_per_event', 'email_personal_details', 'label_first_name', 'label_last_name', 'label_iban', 'label_bic', 'label_event', 'label_organizer', 'label_cost_center', 'label_cost_center_list', 'label_customer_email', 'label_donate', 'info_donation' );
 			foreach ( $personal_keys as $key ) {
 				if ( isset( $all_defaults[ $key ] ) ) {
 					ter_render_field( $key, 'ter_field_textarea', array( 'key' => $key ) );
@@ -632,7 +638,7 @@ function ter_render_current_tab_fields( $current_tab ) {
 
 			// Section 6: Error Messages.
 			echo '<tr class="ter-section-header ter-section-errors"><td colspan="2"><h3>[Error Messages]</h3></td></tr>';
-			$error_keys = array( 'error_required_fields', 'error_invalid_iban', 'error_invalid_bic', 'error_invalid_email', 'error_no_receipts', 'error_no_tickets', 'error_loading' );
+			$error_keys = array( 'error_required_fields', 'error_cost_center_required', 'error_invalid_iban', 'error_invalid_bic', 'error_invalid_email', 'error_no_receipts', 'error_no_tickets', 'error_loading' );
 			foreach ( $error_keys as $key ) {
 				if ( isset( $all_defaults[ $key ] ) ) {
 					ter_render_field( $key, 'ter_field_textarea', array( 'key' => $key ) );
