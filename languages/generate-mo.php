@@ -28,10 +28,10 @@ function parse_po_file($filename) {
                     $data[$current['msgid']] = $current['msgstr'];
                 }
             }
-            $current['msgid'] = trim(substr($line, 6), ' "');
+            $current['msgid'] = stripcslashes(substr(trim(substr($line, 6)), 1, -1));
             $current['msgstr'] = '';
         } elseif (strpos($line, 'msgstr ') === 0) {
-            $current['msgstr'] = trim(substr($line, 7), ' "');
+            $current['msgstr'] = stripcslashes(substr(trim(substr($line, 7)), 1, -1));
         }
     }
 
@@ -74,43 +74,42 @@ function generate_mo_file($po_file, $mo_file) {
 
     $num = count($strings);
 
-    // Calculate offsets
-    $header_size = 7 * 4;
-    $id_table_offset = $header_size;
+    // Layout: header, ID table, string table, all IDs, all translations (NUL-terminated).
+    $header_size      = 7 * 4;
+    $id_table_offset  = $header_size;
     $str_table_offset = $id_table_offset + ($num * 8);
-    $strings_offset = $str_table_offset + ($num * 8);
+    $ids_offset       = $str_table_offset + ($num * 8);
 
-    // Write header
-    $output .= pack('N', 0x950412de);      // Magic number (Big-endian)
-    $output .= pack('N', 0);               // Version
-    $output .= pack('N', $num);            // Number of strings
+    $ids_total = 0;
+    foreach ($strings as $string) {
+        $ids_total += strlen($string['id']) + 1;
+    }
+    $strs_offset = $ids_offset + $ids_total;
+
+    $output .= pack('N', 0x950412de);      // Magic number (big-endian).
+    $output .= pack('N', 0);               // Version.
+    $output .= pack('N', $num);            // Number of strings.
     $output .= pack('N', $id_table_offset);
     $output .= pack('N', $str_table_offset);
-    $output .= pack('N', 0);               // Hash table size
-    $output .= pack('N', 0);               // Hash table offset
+    $output .= pack('N', 0);               // Hash table size.
+    $output .= pack('N', 0);               // Hash table offset.
 
-    // Build ID and string tables
     $id_data = '';
     $str_data = '';
-    $current_offset = $strings_offset;
+    $id_cursor = $ids_offset;
+    $str_cursor = $strs_offset;
 
     foreach ($strings as $string) {
-        $id_bytes = $string['id'];
-        $str_bytes = $string['str'];
+        $id_data .= pack('NN', strlen($string['id']), $id_cursor);
+        $id_cursor += strlen($string['id']) + 1;
 
-        // ID table entry
-        $id_data .= pack('NN', strlen($id_bytes), $current_offset);
-        $current_offset += strlen($id_bytes) + 1;
-
-        // String table entry
-        $str_data .= pack('NN', strlen($str_bytes), $current_offset);
-        $current_offset += strlen($str_bytes) + 1;
+        $str_data .= pack('NN', strlen($string['str']), $str_cursor);
+        $str_cursor += strlen($string['str']) + 1;
     }
 
     $output .= $id_data;
     $output .= $str_data;
 
-    // Add strings
     foreach ($strings as $string) {
         $output .= $string['id'] . "\0";
     }

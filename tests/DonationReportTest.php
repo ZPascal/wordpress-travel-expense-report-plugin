@@ -82,4 +82,28 @@ class DonationReportTest extends TestCase {
 	public function testMessageUnchangedWithoutDonationAndPlaceholder(): void {
 		$this->assertSame( '<p>Hi</p>', ter_apply_donation_note( '<p>Hi</p>', false ) );
 	}
+
+	public function testPdfReportDoesNotEmbedReceiptsThatThePdfAppendsAsPages(): void {
+		$file = ter_get_temp_upload_dir() . 'ter-test-receipt.png';
+		file_put_contents( $file, base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' ) );
+		$items = array( array( 'name' => 'Material', 'amount' => 1.0, 'receipt' => basename( $file ) ) );
+
+		$pdf_html  = ter_generate_full_report( 'Max', 'Muster', 'X', '', 'Camp', '', '1234', $items, array(), array(), 0.0, 0.0, 1.0, false, false );
+		$html_html = ter_generate_full_report( 'Max', 'Muster', 'X', '', 'Camp', '', '1234', $items, array(), array(), 0.0, 0.0, 1.0, false, true );
+		unlink( $file );
+
+		$this->assertStringNotContainsString( 'data:image', $pdf_html );
+		$this->assertStringContainsString( 'data:image', $html_html );
+	}
+
+	public function testCostCenterIsShownInTheReport(): void {
+		$html = ter_generate_full_report( 'Max', 'Muster', 'X', '', 'Camp', '', '4711', array(), array(), array(), 0.0, 0.0, 0.0 );
+		$this->assertStringContainsString( '4711', $html );
+	}
+
+	public function testCostCenterListUrlOnlyAllowsHttpLinks(): void {
+		$this->assertSame( 'https://example.org/kst.pdf', ter_sanitize_config( array( 'cost_center_list_url' => 'https://example.org/kst.pdf' ) )['cost_center_list_url'] );
+		$this->assertSame( '', ter_sanitize_config( array( 'cost_center_list_url' => 'javascript:alert(1)' ) )['cost_center_list_url'] );
+		$this->assertSame( '', ter_sanitize_config( array( 'cost_center_list_url' => 'ftp://x/y.pdf' ) )['cost_center_list_url'] );
+	}
 }

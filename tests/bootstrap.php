@@ -156,6 +156,19 @@ if (!function_exists('register_deactivation_hook')) {
 if (!function_exists('__')) {
     function __($text, $domain = 'default') { return $text; }
 }
+
+if (!function_exists('esc_html__')) {
+    function esc_html__($text, $domain = 'default') { return esc_html($text); }
+}
+
+if (!function_exists('esc_url_raw')) {
+    // Like WordPress: drops URLs with a disallowed scheme.
+    function esc_url_raw($url, $protocols = null) {
+        $scheme = parse_url((string) $url, PHP_URL_SCHEME);
+        $allowed = $protocols ?: array('http', 'https', 'ftp');
+        return ($scheme && in_array(strtolower($scheme), $allowed, true)) ? (string) $url : '';
+    }
+}
 if (!function_exists('wp_unslash')) {
     function wp_unslash($v) { return is_string($v) ? stripslashes($v) : $v; }
 }
