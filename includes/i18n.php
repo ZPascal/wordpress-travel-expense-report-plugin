@@ -75,6 +75,7 @@ function ter_get_untranslated_defaults() {
 		'delete_uploads_after_send'      => 0,
 		'temp_folder'                    => 'travel-expense-report',
 		'subject_prefix'                 => '[Travel Expense]',
+		'cost_center_list_url'           => '',
 
 		// Cost Rates.
 		'rate_km_allowance'              => '0.30',
@@ -179,6 +180,8 @@ function ter_get_untranslated_defaults() {
 		'email_provided'                 => 'Provided',
 		'email_missing'                  => 'Missing',
 		'email_title'                    => 'Travel expense report from',
+		'email_receipt_for'              => 'Receipt for:',
+		'email_ticket_receipt_for'       => 'Ticket receipt:',
 	);
 }
 
@@ -197,6 +200,7 @@ function ter_get_localized_defaults() {
 		'delete_uploads_after_send'      => 0,
 		'temp_folder'                    => 'travel-expense-report',
 		'subject_prefix'                 => '[Travel Expense]',
+		'cost_center_list_url'           => '',
 
 		// Cost Rates.
 		'rate_km_allowance'              => '0.30',
@@ -301,6 +305,8 @@ function ter_get_localized_defaults() {
 		'email_provided'                 => 'Provided',
 		'email_missing'                  => 'Missing',
 		'email_title'                    => 'Travel expense report from',
+		'email_receipt_for'              => 'Receipt for:',
+		'email_ticket_receipt_for'       => 'Ticket receipt:',
 	);
 }
 

@@ -532,6 +532,7 @@ function ter_render_current_tab_fields( $current_tab ) {
 			echo '<h2>' . esc_html( __( 'Internal Email (Admin)', 'travel-expense-report' ) ) . '</h2>';
 			echo '<tr class="ter-section-header ter-section-email-internal"><td colspan="2"><h3>[Admin] ' . esc_html( __( 'Internal Email (Admin)', 'travel-expense-report' ) ) . '</h3></td></tr>';
 			echo '<p>' . esc_html( __( 'Email sent to internal recipient', 'travel-expense-report' ) ) . '</p>';
+			echo '<p>' . esc_html( __( 'Placeholders: {firstname} {lastname} {event} {total} {pdf_filename} {donation_note}. For donations the donation note (text from "Form Labels & Messages") is appended automatically unless {donation_note} places it.', 'travel-expense-report' ) ) . '</p>';
 			ter_render_field( 'internal_subject', 'ter_field_textarea', array( 'key' => 'internal_subject' ) );
 			ter_render_field( 'internal_message', 'ter_field_textarea', array( 'key' => 'internal_message' ) );
 
@@ -647,7 +648,7 @@ function ter_render_current_tab_fields( $current_tab ) {
 
 			// Section 7: Email Labels.
 			echo '<tr class="ter-section-header ter-section-email"><td colspan="2"><h3>[Email Labels]</h3></td></tr>';
-			$email_keys = array( 'email_name', 'email_iban', 'email_bic', 'email_event', 'email_organizer', 'email_advance_payments', 'email_trips', 'email_route', 'email_total_trip_costs', 'email_tickets', 'email_status', 'email_ticket_badge', 'email_provided', 'email_missing', 'email_title' );
+			$email_keys = array( 'email_name', 'email_iban', 'email_bic', 'email_event', 'email_organizer', 'email_receipt_for', 'email_ticket_receipt_for', 'email_advance_payments', 'email_trips', 'email_route', 'email_total_trip_costs', 'email_tickets', 'email_status', 'email_ticket_badge', 'email_provided', 'email_missing', 'email_title' );
 			foreach ( $email_keys as $key ) {
 				if ( isset( $all_defaults[ $key ] ) ) {
 					ter_render_field( $key, 'ter_field_textarea', array( 'key' => $key ) );

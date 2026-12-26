@@ -24,6 +24,8 @@ $km_total_cost     = isset( $km_total_cost ) ? $km_total_cost : 0;
 $ticket_total_cost = isset( $ticket_total_cost ) ? $ticket_total_cost : 0;
 $total             = isset( $total ) ? $total : 0;
 $donate            = ! empty( $donate );
+// Only the HTML fallback embeds receipts; the PDF appends them as pages.
+$inline_receipts = ! isset( $inline_receipts ) || ! empty( $inline_receipts );
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -71,7 +73,8 @@ $donate            = ! empty( $donate );
 		<div class="content">
 			<?php if ( $donate ) : ?>
 			<div class="section">
-				<p style="background:#e8f5e9;border-left:4px solid #28a745;padding:10px 14px;"><strong>💚 <?php echo esc_html( ter_get_config( 'info_donation', 'Donation: the person waives reimbursement and donates this amount. No payout is requested.' ) ); ?></strong></p>
+				<?php // No emoji: the PDF font cannot render it. ?>
+				<p style="background:#e8f5e9;border-left:4px solid #28a745;padding:10px 14px;"><strong><?php echo esc_html( ter_get_config( 'info_donation', 'Donation: the person waives reimbursement and donates this amount. No payout is requested.' ) ); ?></strong></p>
 			</div>
 			<?php endif; ?>
 			<div class="section">
@@ -100,6 +103,12 @@ $donate            = ! empty( $donate );
 							<td><?php echo esc_html( ter_get_config( 'email_organizer', 'Organizer:' ) ); ?></td>
 							<td><?php echo esc_html( $organizer ); ?></td>
 						</tr>
+						<?php if ( '' !== $cost_center ) : ?>
+						<tr>
+							<td><?php echo esc_html( ter_get_config( 'label_cost_center', 'Cost center number' ) ); ?>:</td>
+							<td><?php echo esc_html( $cost_center ); ?></td>
+						</tr>
+						<?php endif; ?>
 					</table>
 				</div>
 			</div>
@@ -135,7 +144,7 @@ $donate            = ! empty( $donate );
 							</td>
 						</tr>
 							<?php
-							if ( $has_receipt ) :
+							if ( $has_receipt && $inline_receipts ) :
 								$basename  = function_exists( 'ter_receipt_basename_from_value' ) ? ter_receipt_basename_from_value( $item['receipt'] ) : basename( $item['receipt'] );
 								$file_path = function_exists( 'ter_resolve_uploaded_file_path' ) ? ter_resolve_uploaded_file_path( $basename ) : ( trailingslashit( get_temp_dir() ) . $basename );
 								ter_log( $file_path );
@@ -145,7 +154,7 @@ $donate            = ! empty( $donate );
 						<tr>
 							<td colspan="3">
 								<div class="receipt-container">
-									<strong><?php echo esc_html( ter_get_config( 'label_receipt', 'Receipt' ) . ' for: ' . $item_name ); ?></strong><br>
+									<strong><?php echo esc_html( ter_get_config( 'email_receipt_for', 'Receipt for:' ) . ' ' . $item_name ); ?></strong><br>
 									<?php if ( 'pdf' === $file_ext ) : ?>
 										<p><em>PDF receipt attached (see attachment: <?php echo esc_html( $attachment_counter ); ?>_Receipt_<?php echo esc_html( sanitize_file_name( $item_name ) ); ?>.pdf)</em></p>
 										<?php ++$attachment_counter; ?>
@@ -255,7 +264,7 @@ $donate            = ! empty( $donate );
 							</td>
 						</tr>
 							<?php
-							if ( $has_receipt ) :
+							if ( $has_receipt && $inline_receipts ) :
 								$basename  = function_exists( 'ter_receipt_basename_from_value' ) ? ter_receipt_basename_from_value( $ticket['receipt'] ) : basename( $ticket['receipt'] );
 								$file_path = function_exists( 'ter_resolve_uploaded_file_path' ) ? ter_resolve_uploaded_file_path( $basename ) : ( trailingslashit( get_temp_dir() ) . $basename );
 								ter_log( $file_path );
@@ -269,7 +278,7 @@ $donate            = ! empty( $donate );
 						<tr>
 							<td colspan="3">
 								<div class="receipt-container">
-									<strong>Ticket receipt: <?php echo esc_html( $ticket_label ); ?></strong><br>
+									<strong><?php echo esc_html( ter_get_config( 'email_ticket_receipt_for', 'Ticket receipt:' ) . ' ' . $ticket_label ); ?></strong><br>
 									<?php
 									if ( 'pdf' === $file_ext ) :
 										$safe_name = sanitize_file_name( $start . '_' . $target );

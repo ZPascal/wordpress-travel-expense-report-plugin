@@ -37,6 +37,12 @@ Features:
 = How do I use the shortcode? =
 Simply place `[travel_expense_report]` on any page.
 
+= Can people donate their expenses? =
+Yes. With the donation checkbox no bank details are needed and every mail contains a donation note. Use the placeholder {donation_note} in the mail templates to choose where it appears; without it the note is appended.
+
+= Is the cost center required? =
+Yes. Under Settings -> General you can add a link to a cost center list (PDF) that is shown next to the field.
+
 = Can I change the mileage rates? =
 Yes, you can change the kilometer and passenger allowances in the plugin settings.
 

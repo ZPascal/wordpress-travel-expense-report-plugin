@@ -212,13 +212,9 @@ function ter_send_preview_email() {
 	$customer_message_tpl = ter_get_config( 'customer_message', '<p>Hi {firstname},<br>This is a preview of your expense report for {event} (Total: {total} €).</p>' );
 
 	$internal_subject = ter_apply_template( $internal_subject_tpl, $sample );
-	$internal_message = ter_apply_template( $internal_message_tpl, $sample );
+	$internal_message = ter_apply_donation_note( ter_apply_template( $internal_message_tpl, $sample ), true );
 	$customer_subject = ter_apply_template( $customer_subject_tpl, $sample );
-	$customer_message = ter_apply_template( $customer_message_tpl, $sample );
-
-	// Show the donation note in the preview so admins can see it.
-	$internal_message = ter_apply_donation_note( $internal_message, true );
-	$customer_message = ter_apply_donation_note( $customer_message, true );
+	$customer_message = ter_apply_donation_note( ter_apply_template( $customer_message_tpl, $sample ), true );
 
 	$headers = array( 'Content-Type: text/html; charset=UTF-8' );
 
@@ -305,20 +301,24 @@ function ter_apply_template( $template, $vars = array() ) {
 }
 
 /**
- * Add the donation note to a mail message.
+ * Donation note as an HTML block (text: "info_donation").
  *
- * Replaces the {donation_note} placeholder (or removes it when not donating).
- * Without the placeholder, the note is appended when donating.
+ * @return string HTML.
+ */
+function ter_get_donation_note_html() {
+	$text = ter_get_config( 'info_donation', 'Donation: the person waives reimbursement and donates this amount. No payout is requested.' );
+	return '<p style="background:#e8f5e9;border-left:4px solid #28a745;padding:10px 14px;"><strong>💚 ' . esc_html( $text ) . '</strong></p>';
+}
+
+/**
+ * Put the donation note into a mail body: at {donation_note} if present, else appended.
  *
- * @param string $message Mail message (HTML) after template processing.
- * @param bool   $donate  Whether the person waives reimbursement and donates the amount.
- * @return string Message including the donation note when applicable.
+ * @param string $message Mail body (HTML).
+ * @param bool   $donate  Whether the report is a donation.
+ * @return string Mail body.
  */
 function ter_apply_donation_note( $message, $donate ) {
-	$note = '';
-	if ( $donate ) {
-		$note = '<p style="background:#e8f5e9;border-left:4px solid #28a745;padding:10px 14px;"><strong>💚 ' . esc_html( ter_get_config( 'info_donation', 'Donation: the person waives reimbursement and donates this amount. No payout is requested.' ) ) . '</strong></p>';
-	}
+	$note = $donate ? ter_get_donation_note_html() : '';
 	if ( false !== strpos( $message, '{donation_note}' ) ) {
 		return str_replace( '{donation_note}', $note, $message );
 	}
@@ -520,7 +520,7 @@ function ter_send_email() {
 	$bic         = isset( $_POST['bic'] ) ? sanitize_text_field( wp_unslash( $_POST['bic'] ) ) : '';
 	$event       = isset( $_POST['event'] ) ? sanitize_text_field( wp_unslash( $_POST['event'] ) ) : '';
 	$organizer   = isset( $_POST['organizer'] ) ? sanitize_text_field( wp_unslash( $_POST['organizer'] ) ) : '';
-	$cost_center = isset( $_POST['cost_center'] ) ? sanitize_text_field( wp_unslash( $_POST['cost_center'] ) ) : '';
+	$cost_center = isset( $_POST['cost_center'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['cost_center'] ) ) ) : '';
 
 	// Donation mode: the person waives reimbursement, so no bank details are needed or kept.
 	$donate_raw = isset( $_POST['donate'] ) ? sanitize_text_field( wp_unslash( $_POST['donate'] ) ) : '';
@@ -540,7 +540,8 @@ function ter_send_email() {
 		return;
 	}
 
-	if ( empty( $cost_center ) ) {
+	// The cost center is required.
+	if ( '' === $cost_center ) {
 		wp_send_json_error( ter_get_config( 'error_cost_center_required', 'Please enter the cost center number.' ) );
 		return;
 	}
@@ -575,13 +576,13 @@ function ter_send_email() {
 	$opts = get_option( 'ter_config', array() );
 
 	// Email subject.
-	$subject = 'Travel expense report - ' . $firstname . ' ' . $lastname . ' - ' . $event . ' - ' . gmdate( 'd.m.Y' );
+	$subject = __( 'Travel expense report', 'travel-expense-report' ) . ' - ' . $firstname . ' ' . $lastname . ' - ' . $event . ' - ' . gmdate( 'd.m.Y' );
 	if ( $donate ) {
-		$subject .= ' - Donation';
+		$subject .= ' - ' . __( 'Donation', 'travel-expense-report' );
 	}
 
 	// HTML content for full report.
-	$html_content = ter_generate_full_report( $firstname, $lastname, $iban, $bic, $event, $organizer, $cost_center, $items, $km_data, $ticket_data, $km_total_cost, $ticket_total_cost, $total, $donate );
+	$html_content = ter_generate_full_report( $firstname, $lastname, $iban, $bic, $event, $organizer, $cost_center, $items, $km_data, $ticket_data, $km_total_cost, $ticket_total_cost, $total, $donate, ! TER_TCPDF_AVAILABLE );
 
 	// Email message (summary).
 	$message = ter_generate_email_summary( $firstname, $lastname, $iban, $bic, $event, $organizer, $cost_center, $items, $km_total_cost, $ticket_total_cost, $total, $donate );
@@ -647,17 +648,19 @@ function ter_send_email() {
 	$log_prefix       = ter_get_config( 'log_prefix', 'ter_send_email:' );
 
 	// Apply templates with actual values.
-	$internal_message = ter_apply_template(
-		$internal_message,
-		array(
-			'firstname'    => $firstname,
-			'lastname'     => $lastname,
-			'event'        => $event,
-			'total'        => number_format( $total, 2, ',', '.' ),
-			'pdf_filename' => basename( reset( $attachments ) ),
-		)
+	$internal_message = ter_apply_donation_note(
+		ter_apply_template(
+			$internal_message,
+			array(
+				'firstname'    => $firstname,
+				'lastname'     => $lastname,
+				'event'        => $event,
+				'total'        => number_format( $total, 2, ',', '.' ),
+				'pdf_filename' => basename( reset( $attachments ) ),
+			)
+		),
+		$donate
 	);
-	$internal_message = ter_apply_donation_note( $internal_message, $donate );
 	$internal_subject = ter_apply_template(
 		$internal_subject,
 		array(
@@ -720,17 +723,19 @@ function ter_send_email() {
 			$customer_attachments = $attachments;
 
 			// Customer message: apply template.
-			$cust_message = ter_apply_template(
-				$cust_message,
-				array(
-					'firstname'    => $firstname,
-					'lastname'     => $lastname,
-					'event'        => $event,
-					'total'        => number_format( $total, 2, ',', '.' ),
-					'pdf_filename' => basename( reset( $attachments ) ),
-				)
+			$cust_message = ter_apply_donation_note(
+				ter_apply_template(
+					$cust_message,
+					array(
+						'firstname'    => $firstname,
+						'lastname'     => $lastname,
+						'event'        => $event,
+						'total'        => number_format( $total, 2, ',', '.' ),
+						'pdf_filename' => basename( reset( $attachments ) ),
+					)
+				),
+				$donate
 			);
-			$cust_message = ter_apply_donation_note( $cust_message, $donate );
 			$cust_subject = ter_apply_template(
 				$cust_subject,
 				array(
@@ -851,12 +856,14 @@ function ter_send_email() {
 		if ( $send_customer_copy ) {
 			if ( ! empty( $customer_email ) ) {
 				if ( $customer_attempted ) {
-					$msg .= $customer_sent ? ' Customer copy sent to: ' . $customer_email : ' Customer copy could not be sent to: ' . $customer_email;
+					$msg .= ' ' . ( $customer_sent
+						? sprintf( /* translators: %s: email address */ __( 'Customer copy sent to: %s', 'travel-expense-report' ), $customer_email )
+						: sprintf( /* translators: %s: email address */ __( 'Customer copy could not be sent to: %s', 'travel-expense-report' ), $customer_email ) );
 				} else {
-					$msg .= ' (Customer copy: not attempted)';
+					$msg .= ' ' . __( '(Customer copy: not attempted)', 'travel-expense-report' );
 				}
 			} else {
-				$msg .= ' (Customer copy not sent: no customer email provided)';
+				$msg .= ' ' . __( '(Customer copy not sent: no customer email provided)', 'travel-expense-report' );
 			}
 		}
 		wp_send_json_success( $msg );
@@ -938,7 +945,7 @@ function ter_generate_pdf( $html_content, $output_path, $items, $ticket_data ) {
 						// Insert image receipt.
 						$pdf->AddPage();
 						$pdf->SetFont( 'helvetica', 'B', 12 );
-						$pdf->Cell( 0, 10, 'Receipt: ' . $item['name'], 0, 1, 'L' );
+						$pdf->Cell( 0, 10, ter_get_config( 'label_receipt', 'Receipt' ) . ': ' . $item['name'], 0, 1, 'L' );
 						$pdf->Ln( 5 );
 						$pdf->Image( $file_path, 15, 35, 180, 0, $file_ext, '', '', false, 300, '', false, false, 0 );
 					} elseif ( 'pdf' === $file_ext ) {
@@ -948,7 +955,7 @@ function ter_generate_pdf( $html_content, $output_path, $items, $ticket_data ) {
 							$pdf->AddPage();
 							if ( 1 === $i ) {
 								$pdf->SetFont( 'helvetica', 'B', 12 );
-								$pdf->Cell( 0, 10, 'Receipt: ' . $item['name'], 0, 1, 'L' );
+								$pdf->Cell( 0, 10, ter_get_config( 'label_receipt', 'Receipt' ) . ': ' . $item['name'], 0, 1, 'L' );
 								$pdf->Ln( 5 );
 							}
 							$tpl_idx = $pdf->importPage( $i );
@@ -966,7 +973,7 @@ function ter_generate_pdf( $html_content, $output_path, $items, $ticket_data ) {
 				$file_path = ter_resolve_uploaded_file_path( $basename );
 				if ( $file_path && file_exists( $file_path ) ) {
 					$file_ext = strtolower( pathinfo( $file_path, PATHINFO_EXTENSION ) );
-					$label    = 'Ticket: ' . $ticket['start'] . ' → ' . $ticket['target'];
+					$label    = ter_get_config( 'label_ticket', 'Ticket' ) . ': ' . $ticket['start'] . ' → ' . $ticket['target'];
 
 					if ( in_array( $file_ext, array( 'jpg', 'jpeg', 'png' ), true ) ) {
 						// Insert image receipt.
@@ -1020,9 +1027,10 @@ function ter_generate_pdf( $html_content, $output_path, $items, $ticket_data ) {
  * @param float  $ticket_total_cost Total ticket cost.
  * @param float  $total Grand total.
  * @param bool   $donate Whether the person waives reimbursement and donates the amount.
+ * @param bool   $inline_receipts Embed receipts in the HTML; the PDF appends them as pages instead.
  * @return string HTML report.
  */
-function ter_generate_full_report( $firstname, $lastname, $iban, $bic, $event, $organizer, $cost_center, $items, $km_data, $ticket_data, $km_total_cost, $ticket_total_cost, $total, $donate = false ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- All parameters are consumed by the included template.
+function ter_generate_full_report( $firstname, $lastname, $iban, $bic, $event, $organizer, $cost_center, $items, $km_data, $ticket_data, $km_total_cost, $ticket_total_cost, $total, $donate = false, $inline_receipts = true ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- All parameters are consumed by the included template.
 	ob_start();
 	include plugin_dir_path( __FILE__ ) . 'templates/travel-expense-report-email.php';
 	return ob_get_clean();
@@ -1064,93 +1072,91 @@ function ter_generate_email_summary( $firstname, $lastname, $iban, $bic, $event,
 		</style>
 	</head>
 	<body>
-	<h1>📋 Travel expense report submitted</h1>
+	<h1>📋 <?php echo esc_html__( 'Travel expense report submitted', 'travel-expense-report' ); ?></h1>
 
 	<div class="info-box">
-		<strong>ℹ️ The full report with all receipts is attached<?php echo TER_TCPDF_AVAILABLE ? ' as a PDF file' : ' as an HTML file'; ?>.</strong>
+		<strong>ℹ️ <?php echo esc_html( TER_TCPDF_AVAILABLE ? __( 'The full report with all receipts is attached as a PDF file.', 'travel-expense-report' ) : __( 'The full report with all receipts is attached as an HTML file.', 'travel-expense-report' ) ); ?></strong>
 		<?php if ( ! TER_TCPDF_AVAILABLE ) : ?>
-			<br><small>Open the HTML file in a browser and print/save as PDF (File → Print → Save as PDF).</small>
+			<br><small><?php echo esc_html__( 'Open the HTML file in a browser and print/save as PDF (File → Print → Save as PDF).', 'travel-expense-report' ); ?></small>
 		<?php endif; ?>
 	</div>
 
 	<?php if ( $donate ) : ?>
-	<div class="info-box">
-		<strong>💚 <?php echo esc_html( ter_get_config( 'info_donation', 'Donation: the person waives reimbursement and donates this amount. No payout is requested.' ) ); ?></strong>
-	</div>
+		<?php echo ter_get_donation_note_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the helper. ?>
 	<?php endif; ?>
 
-	<h2>Overview</h2>
+	<h2><?php echo esc_html__( 'Overview', 'travel-expense-report' ); ?></h2>
 	<table>
 		<tr>
-			<td>Name:</td>
+			<td><?php echo esc_html__( 'Name:', 'travel-expense-report' ); ?></td>
 			<td><?php echo esc_html( $firstname . ' ' . $lastname ); ?></td>
 		</tr>
 		<tr>
-			<td>Event:</td>
+			<td><?php echo esc_html__( 'Event:', 'travel-expense-report' ); ?></td>
 			<td><?php echo esc_html( $event ); ?></td>
 		</tr>
 		<tr>
-			<td>Organizer:</td>
+			<td><?php echo esc_html__( 'Organizer:', 'travel-expense-report' ); ?></td>
 			<td><?php echo esc_html( $organizer ); ?></td>
 		</tr>
 		<?php if ( ! empty( $cost_center ) ) : ?>
 			<tr>
-				<td>Cost center:</td>
+				<td><?php echo esc_html__( 'Cost center:', 'travel-expense-report' ); ?></td>
 				<td><?php echo esc_html( $cost_center ); ?></td>
 			</tr>
 		<?php endif; ?>
 		<?php if ( ! $donate ) : ?>
 		<tr>
-			<td>IBAN:</td>
+			<td><?php echo esc_html__( 'IBAN:', 'travel-expense-report' ); ?></td>
 			<td><?php echo esc_html( $iban ); ?></td>
 		</tr>
 		<?php endif; ?>
 		<?php if ( ! $donate && ! empty( $bic ) ) : ?>
 			<tr>
-				<td>BIC:</td>
+				<td><?php echo esc_html__( 'BIC:', 'travel-expense-report' ); ?></td>
 				<td><?php echo esc_html( $bic ); ?></td>
 			</tr>
 		<?php endif; ?>
 		<tr>
-			<td>Date:</td>
+			<td><?php echo esc_html__( 'Date:', 'travel-expense-report' ); ?></td>
 			<td><?php echo esc_html( gmdate( 'd.m.Y' ) ); ?></td>
 		</tr>
 	</table>
 
 	<div class="summary">
-		<h3>💰 Cost summary</h3>
+		<h3>💰 <?php echo esc_html__( 'Cost summary', 'travel-expense-report' ); ?></h3>
 		<table>
 			<tr>
-				<td>Prepaid services / Purchases:</td>
+				<td><?php echo esc_html__( 'Prepaid services / Purchases:', 'travel-expense-report' ); ?></td>
 				<td><strong><?php echo number_format( $items_total, 2, ',', '.' ); ?> €</strong></td>
 			</tr>
 			<tr>
-				<td>Mileage / Travel costs:</td>
+				<td><?php echo esc_html__( 'Mileage / Travel costs:', 'travel-expense-report' ); ?></td>
 				<td><strong><?php echo number_format( $km_total_cost, 2, ',', '.' ); ?> €</strong></td>
 			</tr>
 			<tr>
-				<td>Train tickets:</td>
+				<td><?php echo esc_html__( 'Train tickets:', 'travel-expense-report' ); ?></td>
 				<td><strong><?php echo number_format( $ticket_total_cost, 2, ',', '.' ); ?> €</strong></td>
 			</tr>
 			<tr style="border-top: 2px solid #333;">
-				<td><strong>Total:</strong></td>
+				<td><strong><?php echo esc_html__( 'Total:', 'travel-expense-report' ); ?></strong></td>
 				<td><strong style="font-size: 18px;"><?php echo number_format( $total, 2, ',', '.' ); ?> €</strong></td>
 			</tr>
 		</table>
 	</div>
 
-	<p><strong>📎 Attachments:</strong></p>
+	<p><strong>📎 <?php echo esc_html__( 'Attachments:', 'travel-expense-report' ); ?></strong></p>
 	<ul>
-		<li>TravelExpenseReport_<?php echo esc_html( $safe_filename ); ?>.<?php echo TER_TCPDF_AVAILABLE ? 'pdf' : 'html'; ?> (Full report<?php echo TER_TCPDF_AVAILABLE ? ' with receipts' : ''; ?>)</li>
+		<li>TravelExpenseReport_<?php echo esc_html( $safe_filename ); ?>.<?php echo TER_TCPDF_AVAILABLE ? 'pdf' : 'html'; ?> (<?php echo esc_html( TER_TCPDF_AVAILABLE ? __( 'Full report with receipts', 'travel-expense-report' ) : __( 'Full report', 'travel-expense-report' ) ); ?>)</li>
 		<?php if ( ! TER_TCPDF_AVAILABLE ) : ?>
-			<li>Separate PDF receipts (if any)</li>
+			<li><?php echo esc_html__( 'Separate PDF receipts (if any)', 'travel-expense-report' ); ?></li>
 		<?php endif; ?>
 	</ul>
 
 	<hr style="margin: 30px 0;">
 	<p style="color: #666; font-size: 12px;">
-		This email was automatically generated by the travel expense report form.<br>
-		If you have questions, please contact the office.
+		<?php echo esc_html__( 'This email was automatically generated by the travel expense report form.', 'travel-expense-report' ); ?><br>
+		<?php echo esc_html__( 'If you have questions, please contact the office.', 'travel-expense-report' ); ?>
 	</p>
 	</body>
 	</html>
@@ -1225,6 +1231,10 @@ function ter_render_form() {
 
 	// Merge: defaults first, then override with saved options (saved options take precedence).
 	$labels = array_merge( $defaults, $opts_for_js );
+	// Resolve script messages server side so they follow the site language.
+	foreach ( array( 'error_required_fields', 'error_cost_center_required', 'error_invalid_iban', 'error_invalid_bic', 'error_invalid_email', 'error_no_receipts', 'error_no_tickets' ) as $ter_label_key ) {
+		$labels[ $ter_label_key ] = ter_get_config( $ter_label_key, '' );
+	}
 
 	wp_localize_script(
 		'ter-script',

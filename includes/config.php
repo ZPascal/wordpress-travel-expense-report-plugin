@@ -29,6 +29,16 @@ function ter_log( $message ) {
 }
 
 /**
+ * Trim and normalize line endings so textarea noise does not count as a custom value.
+ *
+ * @param mixed $value Config value.
+ * @return mixed
+ */
+function ter_normalize_config_value( $value ) {
+	return is_string( $value ) ? trim( str_replace( "\r\n", "\n", $value ) ) : $value;
+}
+
+/**
  * Get a config value with localized defaults.
  *
  * @param string $key Config key.
@@ -41,7 +51,7 @@ function ter_get_config( $key, $default_value = '' ) {
 
 	// If value is explicitly set in config AND it's different from the hardcoded English default, use it.
 	// This allows users to customize strings while still allowing i18n for non-customized defaults.
-	if ( isset( $config[ $key ] ) && isset( $defaults[ $key ] ) && $config[ $key ] !== $defaults[ $key ] ) {
+	if ( isset( $config[ $key ] ) && isset( $defaults[ $key ] ) && ter_normalize_config_value( $config[ $key ] ) !== ter_normalize_config_value( $defaults[ $key ] ) ) {
 		// For empty values in optional fields (like cost_center), return empty string if it was intended.
 		return $config[ $key ];
 	}
@@ -66,6 +76,10 @@ function ter_get_config( $key, $default_value = '' ) {
 				strpos( $key, 'message_' ) === 0 ||
 				strpos( $key, 'error_' ) === 0 ||
 				strpos( $key, 'info_' ) === 0 ||
+				strpos( $key, 'internal_' ) === 0 ||
+				strpos( $key, 'customer_' ) === 0 ||
+				strpos( $key, 'success_' ) === 0 ||
+				strpos( $key, 'failure_' ) === 0 ||
 				strpos( $key, 'email_' ) === 0 ) {
 				// Use ter_get_translated to get the translated string.
 				if ( function_exists( 'ter_get_translated' ) ) {
@@ -197,6 +211,8 @@ function ter_get_default_config() {
 		'email_provided'                 => 'Provided',
 		'email_missing'                  => 'Missing',
 		'email_title'                    => 'Travel expense report from',
+		'email_receipt_for'              => 'Receipt for:',
+		'email_ticket_receipt_for'       => 'Ticket receipt:',
 		'email_footer'                   => 'This travel expense report was generated automatically by the online form.',
 	);
 }
